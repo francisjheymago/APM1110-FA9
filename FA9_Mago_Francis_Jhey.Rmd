@@ -1,0 +1,644 @@
+---
+title: "Formative Assessment 9: Conditional Distributions and Stochastic Independence"
+author: "Francis Jhey Mago"
+date: "`r format(Sys.Date(), '%B %d, %Y')`"
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    number_sections: true
+    latex_engine: xelatex
+geometry: margin=1in
+fontsize: 11pt
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  fig.width = 7,
+  fig.height = 5
+)
+
+set.seed(1110)
+```
+
+# Introduction
+
+This assessment focuses on the application of conditional distributions, stochastic independence, and sums of independent random variables using R.
+
+Simulated data will be used throughout the assessment. This allows the probability distributions and their parameters to be clearly specified. R will be used to generate observations, calculate probabilities, create visualizations, and compare theoretical and simulated results.
+
+The assessment is divided into four parts. Part 1 examines stochastic independence. Part 2 investigates sums of independent random variables. Part 3 focuses on conditional distributions for discrete random variables. Part 4 examines conditional distributions for continuous random variables.
+
+# Dataset Description and Simulation Design
+
+All datasets used in this assessment are simulated using R's built-in random number generation functions.
+
+The following distributions will be used:
+
+| Part | Random Variables | Distribution |
+|---|---|---|
+| Part 1 | X and Y | Related continuous normal variables |
+| Part 2 | X and Y | Poisson(4) and Binomial(10, 0.3) |
+| Part 3 | X and Y | Discrete joint probability distribution |
+| Part 4 | X and Y | Related standard normal variables |
+
+A total of 5,000 observations will be generated for each part. The `set.seed()` function ensures reproducibility.
+
+# Part 1. Stochastic Independence
+
+## 1(a). Description of the Random Variables
+
+For this part, two continuous random variables, X and Y, are generated.
+
+The variable X follows a standard normal distribution with a mean of 0 and a standard deviation of 1.
+
+An independent error variable is also generated from a standard normal distribution. The variable Y is defined as:
+
+\[
+Y = 0.7X + \varepsilon
+\]
+
+Since Y includes X in its formula, the two variables are expected to have a positive relationship.
+
+```{r part1-generation}
+n1 <- 5000
+
+X1 <- rnorm(n1, mean = 0, sd = 1)
+
+error1 <- rnorm(n1, mean = 0, sd = 1)
+
+Y1 <- 0.7 * X1 + error1
+
+part1_data <- data.frame(
+  X = X1,
+  Y = Y1
+)
+
+head(part1_data)
+```
+
+## 1(b). Examine the Relationship Between the Variables
+
+A scatterplot and Pearson correlation coefficient will be used to examine the relationship between X and Y.
+
+```{r part1-relationship}
+plot(
+  X1, Y1,
+  main = "Scatterplot of X and Y",
+  xlab = "X",
+  ylab = "Y",
+  pch = 16,
+  col = rgb(0.1, 0.3, 0.7, 0.25)
+)
+
+abline(lm(Y1 ~ X1), lwd = 2)
+
+correlation1 <- cor(X1, Y1)
+
+correlation1
+```
+
+**Interpretation:**
+
+The scatterplot shows a positive linear relationship between X and Y. The Pearson correlation coefficient is approximately `r round(correlation1, 3)`. This means that as X increases, Y also tends to increase.
+
+The positive association is expected because X is included in the formula used to generate Y.
+
+## 1(c). Evaluate Stochastic Independence
+
+Two random variables are independent when knowing the value of one variable does not affect the probability distribution of the other variable.
+
+To examine the relationship further, the continuous observations will be grouped into five categories using quantiles. A chi-square test of independence will then be performed.
+
+```{r part1-independence}
+X_group <- cut(
+  X1,
+  breaks = quantile(X1, probs = seq(0, 1, 0.2)),
+  include.lowest = TRUE
+)
+
+Y_group <- cut(
+  Y1,
+  breaks = quantile(Y1, probs = seq(0, 1, 0.2)),
+  include.lowest = TRUE
+)
+
+grouped_table <- table(X_group, Y_group)
+
+grouped_table
+
+independence_test1 <- chisq.test(grouped_table)
+
+independence_test1
+```
+
+**Interpretation:**
+
+The chi-square test examines whether the grouped values of X and Y are associated. A small p-value provides evidence against independence.
+
+The scatterplot and positive correlation also indicate that X and Y are not independent. Therefore, the two variables cannot reasonably be considered independent.
+
+## 1(d). Factorization Criterion for Independence
+
+For two continuous random variables, the factorization criterion for independence is:
+
+\[
+f_{X,Y}(x,y)=f_X(x)f_Y(y)
+\]
+
+This means that the joint probability density function must equal the product of the marginal probability density functions.
+
+In this simulation, Y is defined using X. Therefore, the variables have a dependent relationship.
+
+The joint density does not generally factor into the product of the marginal densities. This supports the conclusion that X and Y are statistically dependent.
+
+# Part 2. Sums of Independent Random Variables
+
+## 2(a). Specify the Probability Distributions
+
+For this part, two independent discrete random variables are considered.
+
+- X follows a Poisson distribution with parameter lambda = 4.
+- Y follows a Binomial distribution with n = 10 and p = 0.3.
+
+The sum of the two random variables is:
+
+\[
+S=X+Y
+\]
+
+For a Poisson distribution:
+
+\[
+E(X)=\lambda
+\]
+
+\[
+Var(X)=\lambda
+\]
+
+For a Binomial distribution:
+
+\[
+E(Y)=np
+\]
+
+\[
+Var(Y)=np(1-p)
+\]
+
+## 2(b). Generate at Least 5,000 Independent Observations
+
+```{r part2-generation}
+n2 <- 5000
+
+X2 <- rpois(n2, lambda = 4)
+
+Y2 <- rbinom(n2, size = 10, prob = 0.3)
+
+S <- X2 + Y2
+
+part2_data <- data.frame(
+  X = X2,
+  Y = Y2,
+  S = S
+)
+
+head(part2_data)
+```
+
+## 2(c). Examine the Distribution of the Sum
+
+A histogram will be used to examine the distribution of S.
+
+```{r part2-histogram}
+hist(
+  S,
+  breaks = seq(min(S) - 0.5, max(S) + 0.5, by = 1),
+  probability = TRUE,
+  main = "Distribution of S = X + Y",
+  xlab = "Values of S",
+  ylab = "Relative Frequency",
+  col = "lightblue",
+  border = "white"
+)
+
+sum_distribution <- prop.table(table(S))
+
+sum_distribution
+```
+
+**Interpretation:**
+
+The histogram shows the distribution of the sum of the two independent random variables. Each value of S represents the combined values of X and Y.
+
+The histogram allows us to observe how frequently each possible sum occurs in the 5,000 simulated observations.
+
+## 2(d). Compare Theoretical and Simulated Expected Values and Variances
+
+For independent random variables:
+
+\[
+E(S)=E(X)+E(Y)
+\]
+
+\[
+Var(S)=Var(X)+Var(Y)
+\]
+
+The theoretical expected value is:
+
+\[
+E(S)=4+(10)(0.3)=7
+\]
+
+The theoretical variance is:
+
+\[
+Var(S)=4+(10)(0.3)(0.7)=6.1
+\]
+
+The following R code compares the theoretical and simulated results.
+
+```{r part2-comparison}
+theoretical_mean_S <- 4 + (10 * 0.3)
+
+theoretical_variance_S <- 4 + (10 * 0.3 * 0.7)
+
+simulated_mean_S <- mean(S)
+
+simulated_variance_S <- var(S)
+
+comparison_S <- data.frame(
+  Measure = c("Expected Value / Mean", "Variance"),
+  Theoretical = c(
+    theoretical_mean_S,
+    theoretical_variance_S
+  ),
+  Simulated = c(
+    simulated_mean_S,
+    simulated_variance_S
+  )
+)
+
+knitr::kable(
+  comparison_S,
+  digits = 4,
+  caption = "Theoretical and Simulated Mean and Variance of S"
+)
+```
+
+**Interpretation:**
+
+The theoretical expected value of S is 7, while its theoretical variance is 6.1.
+
+The simulated mean and variance should be reasonably close to these theoretical values. Small differences are expected because the results are based on a finite number of observations.
+
+These results support the properties of sums of independent random variables. The expected values and variances add when the variables are independent.
+
+# Part 3. Conditional Distributions – Discrete Case
+
+## 3(a). Construct the Joint Probability Distribution
+
+For this part, two discrete random variables are generated using a specified joint probability distribution.
+
+Let X represent a category with values A, B, and C, while Y represents a category with values 1, 2, and 3.
+
+The joint probability distribution is defined below.
+
+```{r part3-joint}
+joint_prob <- matrix(
+  c(
+    0.10, 0.05, 0.05,
+    0.10, 0.20, 0.05,
+    0.05, 0.10, 0.30
+  ),
+  nrow = 3,
+  byrow = TRUE,
+  dimnames = list(
+    X = c("A", "B", "C"),
+    Y = c("1", "2", "3")
+  )
+)
+
+joint_prob
+
+sum(joint_prob)
+```
+
+**Interpretation:**
+
+The table represents the joint probability distribution of X and Y. Each entry represents the probability of a particular combination of values.
+
+The sum of all joint probabilities is equal to 1, which satisfies the requirement of a valid probability distribution.
+
+## Generate Observations and Obtain the Empirical Joint Distribution
+
+A total of 5,000 observations will be generated using the specified joint probability table.
+
+```{r part3-generation}
+n3 <- 5000
+
+combinations <- expand.grid(
+  X = c("A", "B", "C"),
+  Y = c("1", "2", "3")
+)
+
+sampled_cells <- sample(
+  seq_len(nrow(combinations)),
+  size = n3,
+  replace = TRUE,
+  prob = as.vector(joint_prob)
+)
+
+discrete_data <- combinations[sampled_cells, ]
+
+discrete_data$X <- factor(
+  discrete_data$X,
+  levels = c("A", "B", "C")
+)
+
+discrete_data$Y <- factor(
+  discrete_data$Y,
+  levels = c("1", "2", "3")
+)
+
+head(discrete_data)
+
+joint_empirical <- prop.table(
+  table(discrete_data$X, discrete_data$Y)
+)
+
+knitr::kable(
+  joint_empirical,
+  digits = 4,
+  caption = "Empirical Joint Probability Distribution of X and Y"
+)
+```
+
+## 3(b). Obtain the Marginal Probability Distributions
+
+The marginal probability distribution of X is obtained by summing the joint probabilities across the possible values of Y.
+
+Similarly, the marginal distribution of Y is obtained by summing across the possible values of X.
+
+```{r part3-marginals}
+marginal_X <- rowSums(joint_prob)
+
+marginal_Y <- colSums(joint_prob)
+
+knitr::kable(
+  data.frame(
+    X = names(marginal_X),
+    Probability = as.numeric(marginal_X)
+  ),
+  digits = 4,
+  caption = "Marginal Distribution of X"
+)
+
+knitr::kable(
+  data.frame(
+    Y = names(marginal_Y),
+    Probability = as.numeric(marginal_Y)
+  ),
+  digits = 4,
+  caption = "Marginal Distribution of Y"
+)
+```
+
+**Interpretation:**
+
+The marginal distributions describe the probability of each value of one variable without considering the specific value of the other variable.
+
+They are obtained by summing the joint probabilities across the possible values of the other variable.
+
+## 3(c). Calculate the Conditional Distribution of X Given Y = 2
+
+The conditional probability formula is:
+
+\[
+P(X=x\mid Y=2)=
+\frac{P(X=x,Y=2)}{P(Y=2)}
+\]
+
+The following R code calculates the conditional probability distribution.
+
+```{r part3-conditional}
+conditional_X_given_Y2 <- joint_prob[, "2"] / marginal_Y["2"]
+
+knitr::kable(
+  data.frame(
+    X = names(conditional_X_given_Y2),
+    Conditional_Probability = as.numeric(
+      conditional_X_given_Y2
+    )
+  ),
+  digits = 4,
+  caption = "Conditional Distribution of X Given Y = 2"
+)
+
+sum(conditional_X_given_Y2)
+```
+
+## 3(d). Interpret the Conditional Distribution
+
+When Y = 2, the conditional probabilities describe how the probability of X is distributed among categories A, B, and C.
+
+The conditional distribution is different from the marginal distribution of X. This indicates that knowing Y = 2 changes the probability distribution of X.
+
+Therefore, the two discrete random variables are associated under the specified joint probability distribution.
+
+# Part 4. Conditional Distributions – Continuous Case
+
+## 4(a). Generate and Describe Two Continuous Random Variables
+
+For this part, two continuous random variables are generated using a related normal model.
+
+The variable X follows a standard normal distribution. An independent standard normal error variable is also generated.
+
+The variable Y is defined as:
+
+\[
+Y=0.65X+\sqrt{1-0.65^2}\varepsilon
+\]
+
+This construction creates a positive linear relationship between X and Y while maintaining standard normal marginal distributions.
+
+A total of 5,000 observations will be generated.
+
+```{r part4-generation}
+n4 <- 5000
+
+X4 <- rnorm(n4, mean = 0, sd = 1)
+
+error4 <- rnorm(n4, mean = 0, sd = 1)
+
+rho <- 0.65
+
+Y4 <- rho * X4 + sqrt(1 - rho^2) * error4
+
+continuous_data <- data.frame(
+  X = X4,
+  Y = Y4
+)
+
+head(continuous_data)
+
+summary(continuous_data)
+```
+
+## 4(b). Examine the Marginal and Joint Distributions
+
+Histograms will be used to examine the marginal distributions of X and Y.
+
+A scatterplot will be used to examine their joint distribution.
+
+```{r part4-marginals}
+par(mfrow = c(1, 2))
+
+hist(
+  X4,
+  probability = TRUE,
+  main = "Marginal Distribution of X",
+  xlab = "X",
+  col = "lightblue",
+  border = "white"
+)
+
+lines(density(X4), lwd = 2)
+
+hist(
+  Y4,
+  probability = TRUE,
+  main = "Marginal Distribution of Y",
+  xlab = "Y",
+  col = "lightgreen",
+  border = "white"
+)
+
+lines(density(Y4), lwd = 2)
+
+par(mfrow = c(1, 1))
+```
+
+```{r part4-joint}
+plot(
+  X4, Y4,
+  main = "Joint Distribution of X and Y",
+  xlab = "X",
+  ylab = "Y",
+  pch = 16,
+  col = rgb(0.1, 0.3, 0.7, 0.25)
+)
+
+abline(lm(Y4 ~ X4), lwd = 2)
+
+correlation4 <- cor(X4, Y4)
+
+correlation4
+```
+
+**Interpretation:**
+
+The histograms show the empirical marginal distributions of X and Y. Both are expected to be approximately bell-shaped because they are generated from a normal model.
+
+The scatterplot shows a positive linear relationship. The sample correlation should be close to the specified population correlation of 0.65.
+
+## 4(c). Obtain an Empirical Conditional Distribution of X Given an Interval of Y
+
+The conditional distribution will be examined for observations where:
+
+\[
+1 \leq Y \leq 1.5
+\]
+
+The observations satisfying this condition will be selected. A histogram and density curve will be used to display the empirical conditional distribution of X.
+
+```{r part4-selection}
+selected_X <- X4[Y4 >= 1 & Y4 <= 1.5]
+
+length(selected_X)
+```
+
+```{r part4-conditional-plot}
+hist(
+  selected_X,
+  probability = TRUE,
+  main = "Conditional Distribution of X Given 1 <= Y <= 1.5",
+  xlab = "X",
+  ylab = "Conditional Density",
+  col = "lightpink",
+  border = "white"
+)
+
+lines(density(selected_X), lwd = 2)
+```
+
+The conditional sample mean and standard deviation will also be compared with the unconditional sample statistics.
+
+```{r part4-summary}
+conditional_summary <- data.frame(
+  Measure = c("Mean", "Standard Deviation"),
+
+  Unconditional_X = c(
+    mean(X4),
+    sd(X4)
+  ),
+
+  Conditional_X = c(
+    mean(selected_X),
+    sd(selected_X)
+  )
+)
+
+knitr::kable(
+  conditional_summary,
+  digits = 4,
+  caption = "Unconditional and Conditional Summary of X"
+)
+```
+
+## 4(d). Interpret the Results
+
+The conditional distribution describes the behavior of X among observations for which Y falls between 1 and 1.5.
+
+Since X and Y have a positive relationship, selecting observations with relatively high values of Y generally results in a conditional distribution of X that is shifted toward higher values compared with its unconditional distribution.
+
+For continuous random variables, the conditional density function is:
+
+\[
+f_{X|Y}(x|y)=
+\frac{f_{X,Y}(x,y)}{f_Y(y)}
+\]
+
+provided that \(f_Y(y)>0\).
+
+Here, \(f_{X,Y}(x,y)\) represents the joint density function, while \(f_Y(y)\) represents the marginal density of Y.
+
+The conditional density describes the distribution of X when the value of Y is known.
+
+In this assessment, an interval of Y is selected instead of one exact value because simulated continuous data are unlikely to contain repeated observations at exactly the same value of Y.
+
+The histogram and density curve provide an empirical approximation to the conditional distribution over the selected interval.
+
+# Conclusion
+
+This assessment demonstrated the application of stochastic independence, sums of independent random variables, and conditional distributions using simulated data in R.
+
+In Part 1, the scatterplot, correlation coefficient, and grouped chi-square test showed evidence of a relationship between the two continuous random variables. Since Y was generated using X, the variables were not independent.
+
+In Part 2, two independent random variables from Poisson and binomial distributions were generated. Their sum was examined through a histogram. The simulated mean and variance were compared with the theoretical values of 7 and 6.1, respectively.
+
+In Part 3, a joint probability distribution for two discrete random variables was constructed. The marginal distributions were obtained by summing the joint probabilities, while the conditional distribution of X given Y = 2 was calculated using the conditional probability formula.
+
+In Part 4, two continuous random variables were generated and examined using histograms, a scatterplot, and an empirical conditional density curve. The results illustrated how conditioning on an interval of Y affects the distribution of X.
+
+Overall, this assessment demonstrated how R can be used to simulate random variables, calculate probability distributions, create visualizations, and compare theoretical concepts with empirical results.
+
+# References
+
+No external dataset was used. All observations and probability distributions in this assessment were generated using R's built-in random number generation functions. The probability concepts and formulas were based on the topics specified in the APM1110 Formative Assessment 9 instructions.
